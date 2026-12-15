@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Expense Tracker - Track spending with categories, budgets, and visual charts">
+    <title>Expense Tracker</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="app-container">
+        <header class="app-header">
+            <div class="header-left">
+                <h1>Expense Tracker</h1>
+                <span class="stats-badge" id="statsBadge">$0.00 total</span>
+            </div>
+            <div class="header-actions">
+                <button class="icon-btn" id="btnToggleTheme" aria-label="Toggle theme">
+                    <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="5"/>
+                        <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+                    </svg>
+                    <svg class="moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                    </svg>
+                </button>
+                <button class="icon-btn" id="btnExport" aria-label="Export data">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                        <polyline points="7 10 12 15 17 10"/>
+                        <line x1="12" y1="15" x2="12" y2="3"/>
+                    </svg>
+                </button>
+                <button class="icon-btn" id="btnImport" aria-label="Import data">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                        <polyline points="17 8 12 3 7 8"/>
+                        <line x1="12" y1="3" x2="12" y2="15"/>
+                    </svg>
+                </button>
+            </div>
+        </header>
+
+        <main class="app-main">
+            <!-- Summary Cards -->
+            <section class="summary-section" aria-label="Financial summary">
+                <div class="summary-grid">
+                    <article class="summary-card income">
+                        <div class="summary-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M12 5v14M19 12H5"/>
+                            </svg>
+                        </div>
+                        <div class="summary-info">
+                            <span class="summary-label">Income</span>
+                            <span class="summary-value" id="totalIncome">$0.00</span>
+                        </div>
+                    </article>
+                    <article class="summary-card expense">
+                        <div class="summary-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M5 12h14M12 5v14"/>
+                            </svg>
+                        </div>
+                        <div class="summary-info">
+                            <span class="summary-label">Expenses</span>
+                            <span class="summary-value" id="totalExpense">$0.00</span>
+                        </div>
+                    </article>
+                    <article class="summary-card balance">
+                        <div class="summary-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <line x1="12" y1="1" x2="12" y2="23"/>
+                                <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+                            </svg>
+                        </div>
+                        <div class="summary-info">
+                            <span class="summary-label">Balance</span>
+                            <span class="summary-value" id="totalBalance">$0.00</span>
+                        </div>
+                    </article>
+                    <article class="summary-card budget">
+                        <div class="summary-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="2" y="3" width="20" height="14" rx="2"/>
+                                <path d="M8 21h8M12 17v4"/>
+                            </svg>
+                        </div>
+                        <div class="summary-info">
+                            <span class="summary-label">Budget Used</span>
+                            <div class="budget-progress">
+                                <div class="progress-bar" id="budgetProgress" style="width: 0%"></div>
+                            </div>
+                            <span class="summary-value budget-text" id="budgetText">$0 / $0</span>
+                        </div>
+                    </article>
+                </div>
+            </section>
+
+            <!-- Charts Section -->
+            <section class="charts-section" aria-label="Expense visualizations">
+                <div class="charts-grid">
+                    <article class="chart-card">
+                        <div class="chart-header">
+                            <h2>Spending by Category</h2>
+                            <select id="categoryChartPeriod" class="period-select" aria-label="Time period">
+                                <option value="month">This Month</option>
+                                <option value="week">This Week</option>
+                                <option value="year">This Year</option>
+                                <option value="all">All Time</option>
+                            </select>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="categoryChart" aria-label="Category spending pie chart"></canvas>
+                        </div>
+                        <div class="chart-legend" id="categoryLegend"></div>
+                    </article>
+                    <article class="chart-card">
+                        <div class="chart-header">
+                            <h2>Income vs Expenses</h2>
+                            <select id="trendChartPeriod" class="period-select" aria-label="Time period">
+                                <option value="month">Last 6 Months</option>
+                                <option value="week">Last 8 Weeks</option>
+                                <option value="year">Last 12 Months</option>
+                            </select>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="trendChart" aria-label="Income vs expenses trend chart"></canvas>
+                        </div>
+                    </article>
+                </div>
+            </section>
+
+            <!-- Transaction Form -->
+            <section class="form-section" aria-label="Add transaction">
+                <h2 id="formTitle">Add Expense</h2>
+                <form id="transactionForm" class="transaction-form" novalidate>
+                    <input type="hidden" id="transactionId" name="id">
+                    <input type="hidden" id="transactionType" name="type" value="expense">
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="transType">Type</label>
+                            <div class="type-toggle" role="radiogroup" aria-label="Transaction type">
+                                <button type="button" class="type-btn active" data-type="expense" role="radio" aria-checked="true">Expense</button>
+                                <button type="button" class="type-btn" data-type="income" role="radio" aria-checked="false">Income</button>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="transAmount">Amount <span class="required">*</span></label>
+                            <div class="input-with-symbol">
+                                <span class="currency-symbol" id="currencySymbol">$</span>
+                                <input type="number" id="transAmount" name="amount" step="0.01" min="0.01" required aria-required="true" placeholder="0.00">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="transCategory">Category <span class="required">*</span></label>
+                            <select id="transCategory" name="category" required aria-required="true">
+                                <option value="">Select category</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="transDate">Date <span class="required">*</span></label>
+                            <input type="date" id="transDate" name="date" required aria-required="true">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="transDescription">Description</label>
+                        <input type="text" id="transDescription" name="description" placeholder="What was this for?" maxlength="100">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="transNotes">Notes</label>
+                        <textarea id="transNotes" name="notes" placeholder="Additional details..." rows="2" maxlength="500"></textarea>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="button" class="btn-secondary" id="btnCancelEdit">Cancel</button>
+                        <button type="submit" class="btn-primary" id="btnSubmit">Add Expense</button>
+                    </div>
+                </form>
+            </section>
+
+            <!-- Transactions List -->
+            <section class="transactions-section" aria-label="Transaction history">
+                <div class="section-header">
+                    <h2>Transactions</h2>
+                    <div class="filter-controls">
+                        <select id="filterType" class="filter-select" aria-label="Filter by type">
+                            <option value="all">All</option>
+                            <option value="expense">Expenses</option>
+                            <option value="income">Income</option>
+                        </select>
+                        <select id="filterCategory" class="filter-select" aria-label="Filter by category">
+                            <option value="all">All Categories</option>
+                        </select>
+                        <select id="filterPeriod" class="filter-select" aria-label="Filter by period">
+                            <option value="month">This Month</option>
+                            <option value="week">This Week</option>
+                            <option value="year">This Year</option>
+                            <option value="all">All Time</option>
+                        </select>
+                        <button class="btn-secondary" id="btnClearFilters">Clear</button>
+                    </div>
+                </div>
+
+                <div class="transactions-container">
+                    <table class="transactions-table" id="transactionsTable">
+                        <thead>
+                            <tr>
+                                <th scope="col">Date</th>
+                                <th scope="col">Type</th>
+                                <th scope="col">Category</th>
+                                <th scope="col">Description</th>
+                                <th scope="col">Amount</th>
+                                <th scope="col">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="transactionsBody">
+                            <!-- Transactions rendered here -->
+                        </tbody>
+                    </table>
+
+                    <div class="empty-state" id="emptyState" hidden>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                            <circle cx="9" cy="7" r="4"/>
+                            <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
+                        </svg>
+                        <p>No transactions yet</p>
+                        <span>Add your first expense or income above</span>
+                    </div>
+                </div>
+
+                <div class="pagination" id="pagination" hidden>
+                    <button class="page-btn" id="btnPrevPage" aria-label="Previous page">‹</button>
+                    <span class="page-info" id="pageInfo">Page 1 of 1</span>
+                    <button class="page-btn" id="btnNextPage" aria-label="Next page">›</button>
+                </div>
+            </section>
+
+            <!-- Budget Settings Modal -->
+            <dialog class="modal" id="budgetModal" aria-labelledby="budgetModalTitle">
+                <div class="modal-content">
+                    <header class="modal-header">
+                        <h2 id="budgetModalTitle">Budget Settings</h2>
+                        <button class="modal-close" id="btnCloseBudgetModal" aria-label="Close">×</button>
+                    </header>
+                    <form id="budgetForm" class="modal-form">
+                        <div class="form-group">
+                            <label for="budgetAmount">Monthly Budget</label>
+                            <div class="input-with-symbol">
+                                <span class="currency-symbol">$</span>
+                                <input type="number" id="budgetAmount" name="amount" step="0.01" min="0" placeholder="0.00">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="budgetPeriod">Period</label>
+                            <select id="budgetPeriod" name="period">
+                                <option value="monthly">Monthly</option>
+                                <option value="weekly">Weekly</option>
+                                <option value="yearly">Yearly</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="budgetAlerts" name="alerts">
+                                <span class="checkmark"></span>
+                                Notify when approaching budget limit
+                            </label>
+                        </div>
+                        <div class="modal-actions">
+                            <button type="button" class="btn-secondary" id="btnCancelBudget">Cancel</button>
+                            <button type="submit" class="btn-primary">Save Budget</button>
+                        </div>
+                    </form>
+                </div>
+            </dialog>
+
+            <!-- Category Manager Modal -->
+            <dialog class="modal" id="categoryModal" aria-labelledby="categoryModalTitle">
+                <div class="modal-content">
+                    <header class="modal-header">
+                        <h2 id="categoryModalTitle">Manage Categories</h2>
+                        <button class="modal-close" id="btnCloseCategoryModal" aria-label="Close">×</button>
+                    </header>
+                    <div class="modal-body">
+                        <div class="category-tabs" role="tablist">
+                            <button role="tab" class="tab-btn active" data-tab="expense" aria-selected="true">Expense Categories</button>
+                            <button role="tab" class="tab-btn" data-tab="income" aria-selected="false">Income Categories</button>
+                        </div>
+                        <div class="tab-panels">
+                            <div role="tabpanel" class="tab-panel active" id="expenseCategoriesPanel">
+                                <ul class="category-list" id="expenseCategoryList"></ul>
+                            </div>
+                            <div role="tabpanel" class="tab-panel" id="incomeCategoriesPanel">
+                                <ul class="category-list" id="incomeCategoryList"></ul>
+                            </div>
+                        </div>
+                        <form id="newCategoryForm" class="new-category-form">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="newCategoryName">Name</label>
+                                    <input type="text" id="newCategoryName" name="name" required placeholder="Category name" maxlength="30">
+                                </div>
+                                <div class="form-group">
+                                    <label for="newCategoryColor">Color</label>
+                                    <input type="color" id="newCategoryColor" name="color" value="#3b82f6">
+                                </div>
+                                <div class="form-group">
+                                    <label for="newCategoryIcon">Icon</label>
+                                    <select id="newCategoryIcon" name="icon">
+                                        <option value="shopping-bag">🛍 Shopping</option>
+                                        <option value="utensils">🍽 Food</option>
+                                        <option value="car">🚗 Transport</option>
+                                        <option value="home">🏠 Housing</option>
+                                        <option value="heart">❤️ Health</option>
+                                        <option value="book">📚 Education</option>
+                                        <option value="gamepad">🎮 Entertainment</option>
+                                        <option value="gift">🎁 Gifts</option>
+                                        <option value="briefcase">💼 Work</option>
+                                        <option value="zap">⚡ Utilities</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <input type="hidden" id="newCategoryType" name="type" value="expense">
+                            <button type="submit" class="btn-primary">Add Category</button>
+                        </form>
+                    </div>
+                </div>
+            </dialog>
+
+            <!-- Settings Modal -->
+            <dialog class="modal" id="settingsModal" aria-labelledby="settingsModalTitle">
+                <div class="modal-content">
+                    <header class="modal-header">
+                        <h2 id="settingsModalTitle">Settings</h2>
+                        <button class="modal-close" id="btnCloseSettingsModal" aria-label="Close">×</button>
+                    </header>
+                    <div class="modal-body">
+                        <div class="settings-section">
+                            <h3>Currency & Locale</h3>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="settingsCurrency">Currency</label>
+                                    <select id="settingsCurrency" name="currency">
+                                        <option value="USD">USD ($)</option>
+                                        <option value="EUR">EUR (€)</option>
+                                        <option value="GBP">GBP (£)</option>
+                                        <option value="JPY">JPY (¥)</option>
+                                        <option value="INR">INR (₹)</option>
+                                        <option value="CAD">CAD ($)</option>
+                                        <option value="AUD">AUD ($)</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="settingsLocale">Locale</label>
+                                    <select id="settingsLocale" name="locale">
+                                        <option value="en-US">English (US)</option>
+                                        <option value="en-GB">English (UK)</option>
+                                        <option value="de-DE">German</option>
+                                        <option value="fr-FR">French</option>
+                                        <option value="es-ES">Spanish</option>
+                                        <option value="ja-JP">Japanese</option>
+                                        <option value="hi-IN">Hindi</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="settings-section">
+                            <h3>Data Management</h3>
+                            <div class="data-actions">
+                                <button class="btn-secondary" id="btnExportData">Export All Data (JSON)</button>
+                                <button class="btn-secondary" id="btnExportCSV">Export as CSV</button>
+                                <label class="btn-secondary file-input-label">
+                                    Import Data
+                                    <input type="file" id="importFile" accept=".json" hidden>
+                                </label>
+                                <button class="btn-danger" id="btnClearAllData">Clear All Data</button>
+                            </div>
+                        </div>
+                        <div class="settings-section">
+                            <h3>Display</h3>
+                            <div class="form-group">
+                                <label class="checkbox-label">
+                                    <input type="checkbox" id="settingsCompact" name="compact">
+                                    <span class="checkmark"></span>
+                                    Compact mode (denser tables)
+                                </label>
+                            </div>
+                            <div class="form-group">
+                                <label class="checkbox-label">
+                                    <input type="checkbox" id="settingsAnimations" name="animations" checked>
+                                    <span class="checkmark"></span>
+                                    Enable animations
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </dialog>
+        </main>
+
+        <footer class="app-footer">
+            <p>Expense Tracker — Built with vanilla JS & Chart.js</p>
+            <div class="footer-links">
+                <a href="#" id="btnOpenBudget">Budget Settings</a>
+                <a href="#" id="btnOpenCategories">Manage Categories</a>
+                <a href="#" id="btnOpenSettings">Settings</a>
+            </div>
+        </footer>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
